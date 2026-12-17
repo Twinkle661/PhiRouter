@@ -101,14 +101,14 @@ Deployment notes:
 - Media files are temporary (`media.ttl`) and stay inside the container.
 - The injection API is reachable by sibling containers at `http://phirouter:3710` but is **not published to the host**. To reach it from the host, add a loopback-only mapping (`127.0.0.1:3710:3710`). Never publish it on a public interface. MCP stays bound to `127.0.0.1:8081` inside the container.
 - To use provider API keys instead of interactive login, add the provider's variable (e.g. `ANTHROPIC_API_KEY`) to `.env`; Compose passes it to pi.
-- The image pins **pi 1.6.0** on the Node 22 line (pi needs Node ≥ 22.19) and builds with Go 1.26. Upgrading pi means re-checking its RPC contract and running the tests.
+- The image pins **pi 1.10.0** on the Node 22 line (pi needs Node ≥ 22.19) and builds with Go 1.26. Upgrading pi means re-checking its RPC contract and running the tests.
 
 ## Local development
 
 Install Go 1.26.10+, Node 22.19+, pi and ffmpeg (for `ffprobe`):
 
 ```sh
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.6.0
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
 cp config.example.yaml config.yaml
 cp .env.example .env
 # Edit secrets, and set media.dir to an absolute writable directory.
@@ -446,7 +446,7 @@ It verifies real pi MCP discovery, bearer auth, path rejection, liveness and gra
 
 ## References
 
-[pi RPC](https://github.com/earendil-works/pi/blob/v1.6.0/packages/coding-agent/docs/rpc.md) · [RPC commands](https://github.com/earendil-works/pi/blob/v1.6.0/packages/coding-agent/docs/rpc-commands.md) · [extension UI](https://github.com/earendil-works/pi/blob/v1.6.0/packages/coding-agent/docs/rpc-extension-ui.md) · [pi MCP configuration](https://github.com/earendil-works/pi/blob/v1.6.0/packages/coding-agent/docs/mcp.md) · [Agent Client Protocol](https://agentclientprotocol.com/protocol/overview) · [Telegram Bot API](https://core.telegram.org/bots/api) · [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports)
+[pi RPC](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/rpc.md) · [RPC commands](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/rpc-commands.md) · [extension UI](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/rpc-extension-ui.md) · [pi MCP configuration](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/mcp.md) · [Agent Client Protocol](https://agentclientprotocol.com/protocol/overview) · [Telegram Bot API](https://core.telegram.org/bots/api) · [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports)
 
 ## License
 
