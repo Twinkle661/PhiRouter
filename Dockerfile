@@ -6,7 +6,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w" -o /router ./cmd/router
 
 FROM node:22-bookworm-slim
-ARG PI_VERSION=1.6.0
+ARG PI_VERSION=1.10.0
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
