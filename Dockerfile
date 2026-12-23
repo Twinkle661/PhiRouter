@@ -16,7 +16,8 @@ RUN apt-get update \
     && chown -R node:node /home/node/.pi /data/media /app
 COPY --from=build /router /usr/local/bin/router
 COPY --chown=node:node config.example.yaml /app/router/config.yaml
-ENV HOME=/home/node
+# PHIROUTER_PI_VERSION lets scripts/smoke.mjs check the pinned pi version.
+ENV HOME=/home/node PHIROUTER_PI_VERSION=${PI_VERSION}
 USER node
 WORKDIR /app/router
 EXPOSE 3710
