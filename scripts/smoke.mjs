@@ -33,7 +33,8 @@ try {
   assert.equal((await rpc('tools/list')).result.tools[0].name, 'send_file');
   assert.equal((await rpc('tools/call', { name: 'send_file', arguments: { path: '/etc/passwd' } })).result.isError, true);
   const version = await exec('pi', ['--version'], { env, timeout: 15000 });
-  assert.match(version.stdout, /1\.6\.0/);
+  assert(process.env.PHIROUTER_PI_VERSION, 'PHIROUTER_PI_VERSION is not set in the image');
+  assert.equal(version.stdout.trim(), process.env.PHIROUTER_PI_VERSION);
   const result = await exec('pi', ['mcp', 'list'], { env, timeout: 20000 });
   assert.match(result.stdout, /phirouter/);
   console.log(result.stdout.trim());

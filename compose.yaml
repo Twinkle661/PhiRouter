@@ -1,6 +1,7 @@
 services:
   phirouter:
-    build: .
+    image: ghcr.io/twinkle661/phirouter:latest
+    # build: .   # build from a source checkout instead (comment out image)
     container_name: phirouter
     init: true
     restart: unless-stopped
