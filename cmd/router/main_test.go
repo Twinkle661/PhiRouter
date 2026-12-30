@@ -127,3 +127,33 @@ func TestExampleConfigLoads(t *testing.T) {
 		t.Fatalf("%+v", c.Backends)
 	}
 }
+
+func TestElevenLabsWiring(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	body := "frontends:\n  tg:\n    type: telegram\n    owner: \"1\"\n    options:\n      token: t\nroutes:\n  - from: \"tg:*\"\n    to: default\napi:\n  token: a\nmcp:\n  token: b\n  tools:\n    send_voice:\n      enabled: true\n      hint: elevenlabs\n      provider:\n        type: elevenlabs\n        options:\n          voice_id: v\n          voice_settings: {stability: 0.5}\n"
+	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ROUTER_MCP__TOOLS__SEND_VOICE__PROVIDER__OPTIONS__API_KEY", "key")
+	c, err := config.Load(path, filepath.Join(dir, ".env"), registries())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools, err := buildTools(c, nil, nil)
+	if err != nil || len(tools) != 2 {
+		t.Fatal(tools, err)
+	}
+	text := tools[1].InputSchema()["properties"].(map[string]any)["text"].(map[string]string)
+	if !strings.Contains(text["description"], "[whispers]") {
+		t.Fatal(text)
+	}
+	c.MCP.Tools.SendVoice.Style.Enabled = true
+	if _, err = buildTools(c, nil, nil); err == nil || !strings.Contains(err.Error(), "style") {
+		t.Fatalf("style accepted for elevenlabs: %v", err)
+	}
+	c.MCP.Tools.SendVoice.Style.Enabled, c.MCP.Tools.SendVoice.Hint = false, "typo"
+	if _, err = buildTools(c, nil, nil); err == nil {
+		t.Fatal("unknown hint accepted")
+	}
+}

@@ -15,7 +15,7 @@ frontends:
     options:               # token via ROUTER_FRONTENDS__TG__OPTIONS__TOKEN
       system_prefix: "𝑴𝒆𝒐𝒘☕︎" # Set to "" to keep only the System label.
       system_style: auto      # full | compact | auto (one-line header for single-line notices)
-      voice_max_seconds: 60
+      voice_max_seconds: 120  # longer audio is sent as a file
     # ingress:             # only for webhook-based adapters (Telegram uses polling)
     #   path: /hooks/tg
 
@@ -74,12 +74,18 @@ mcp:
   listen: "127.0.0.1:8081"
   tools:
     # send_file is always available. send_voice lets the agent speak: text is
-    # synthesized and sent as a voice message (as a file if over 60 s).
+    # synthesized and sent as a voice message (as a file if over
+    # the Telegram option voice_max_seconds).
     send_voice:
       enabled: false
       style:
         enabled: true      # offer the agent a per-message "style" (emotion, mood, pace)
         base: ""           # fixed delivery notes; the agent's style is appended
+      # Tells the agent which markup the model understands inside the text:
+      # none | elevenlabs (audio tags such as [whispers]; Eleven v3 and later)
+      # | custom (uses hint_text).
+      hint: none
+      # hint_text: ""
       provider:
         type: openai_speech   # any OpenAI-compatible /audio/speech endpoint
         options:              # api_key via ROUTER_MCP__TOOLS__SEND_VOICE__PROVIDER__OPTIONS__API_KEY
@@ -99,6 +105,14 @@ mcp:
           # model: hexgrad/Kokoro-82M
           # voice: af_bella
           # (Kokoro has no style support: set style.enabled: false)
+        # ElevenLabs instead (set style.enabled: false and hint: elevenlabs):
+        # type: elevenlabs
+        # options:
+        #   voice_id: your-voice-id
+        #   model: eleven_v4
+        #   output_format: mp3_44100_128   # mp3 only
+        #   voice_settings: {stability: 0.5}   # passed through; keys vary by model
+        #   timeout: 60s
 # Public webhook listener; started only if a frontend declares ingress.path.
 # ingress:
 #   listen: "0.0.0.0:8443"

@@ -35,7 +35,7 @@ type Config struct {
 
 // DefaultConfig returns the options used when the configuration omits them.
 func DefaultConfig() *Config {
-	return &Config{SystemPrefix: "𝑴𝒆𝒐𝒘☕︎", SystemStyle: SystemStyleAuto, VoiceMaxSeconds: 60}
+	return &Config{SystemPrefix: "𝑴𝒆𝒐𝒘☕︎", SystemStyle: SystemStyleAuto, VoiceMaxSeconds: 120}
 }
 func (c *Config) Validate() error {
 	if c.Token == "" {
@@ -46,8 +46,8 @@ func (c *Config) Validate() error {
 	default:
 		return errors.New("system_style must be full, compact or auto")
 	}
-	if c.VoiceMaxSeconds <= 0 || c.VoiceMaxSeconds > 60 {
-		return errors.New("voice_max_seconds must be in (0, 60]")
+	if c.VoiceMaxSeconds <= 0 {
+		return errors.New("voice_max_seconds must be positive")
 	}
 	return nil
 }

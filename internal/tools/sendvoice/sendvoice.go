@@ -33,6 +33,8 @@ type Tool struct {
 	// Style exposes the optional style argument; StyleBase is prepended to it.
 	Style     bool
 	StyleBase string
+	// Hint is appended to the text argument's description; see ResolveHint.
+	Hint string
 }
 
 // mimeTypes avoids depending on the container's MIME database.
@@ -50,7 +52,7 @@ func (t Tool) Description() string {
 	return d
 }
 func (t Tool) InputSchema() map[string]any {
-	props := map[string]any{"text": map[string]string{"type": "string", "description": "What to say."}}
+	props := map[string]any{"text": map[string]string{"type": "string", "description": strings.TrimSpace("What to say. " + t.Hint)}}
 	if t.Style {
 		props["style"] = map[string]string{"type": "string", "description": "How to say it this time: emotion, mood or pace, e.g. \"sleepy and tender\"."}
 	}
