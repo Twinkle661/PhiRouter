@@ -103,11 +103,11 @@ Deployment notes:
 
 - Router and pi run in **one container** as the non-root `node` user; the router spawns pi as a child process.
 - Two kinds of host directories are bind-mounted. `./router` holds what the router persists: `config.yaml` and `state/<backend name>/` (pi's session pointer, an ACP session ID); `state.dir` is relative to the config file. Each backend's own home is mounted where that agent looks by default, e.g. `./pi` at `~/.pi/agent` for pi's login, sessions, extensions and `mcp.json`. To add Codex, install it in a derived image (`FROM ghcr.io/twinkle661/phirouter:latest`) and uncomment the `./codex` mount; other agents work the same way.
-- **Separating hand-edited files** (optional): `compose.yaml` has commented mounts that keep your own configuration in `./config`, read-only, apart from sessions and credentials.
+- **Separating hand-edited files** (optional): `compose.yaml` has commented mounts that keep your own configuration in `./config`, apart from sessions and credentials. The config files are read-only.
   - Create each file before `docker compose up`, or Docker creates a directory in its place. Run `docker compose restart` after editing.
   - `mcp.json` must already contain the `phirouter` entry. Start once without that mount, then move `pi/mcp.json` to `config/pi/`. If you change `mcp.listen`, update the entry's `url` too; otherwise the router tries to replace the file and fails to start.
   - With `settings.json` read-only, `pi install` and settings changed in pi's TUI are not saved.
-  - Extensions that write files beside their own code need a writable path.
+  - `extensions` stays writable, because many extensions write logs or state beside their own code. Add `:ro` if none of yours do.
 - Media files are temporary (`media.ttl`) and stay inside the container.
 - The injection API is reachable by sibling containers at `http://phirouter:3710` but is **not published to the host**. To reach it from the host, add a loopback-only mapping (`127.0.0.1:3710:3710`). Never publish it on a public interface. MCP stays bound to `127.0.0.1:8081` inside the container.
 - To use provider API keys instead of interactive login, add the provider's variable (e.g. `ANTHROPIC_API_KEY`) to `.env`; Compose passes it to pi.

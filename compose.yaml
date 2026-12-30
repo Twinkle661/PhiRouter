@@ -15,13 +15,13 @@ services:
       - ./router:/app/router
       # Each backend's own home, at the path the agent uses by default.
       - ./pi:/home/node/.pi/agent
-      # Optional: keep hand-edited files apart from runtime data, read-only.
+      # Optional: keep hand-edited files apart from runtime data.
       # Create them on the host first; see "Separating hand-edited files" in
       # the README, especially for mcp.json.
       # - ./config/router.yaml:/app/router/config.yaml:ro
       # - ./config/pi/settings.json:/home/node/.pi/agent/settings.json:ro
       # - ./config/pi/mcp.json:/home/node/.pi/agent/mcp.json:ro
-      # - ./config/pi/extensions:/home/node/.pi/agent/extensions:ro
+      # - ./config/pi/extensions:/home/node/.pi/agent/extensions   # writable: many extensions keep files here
       # - ./codex:/home/node/.codex   # Codex CLI (needs an image with codex installed)
     # Reachable by other containers on this network, not published to the host.
     expose:
