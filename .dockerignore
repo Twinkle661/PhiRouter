@@ -12,5 +12,6 @@ coverage.out
 
 # Deployment data (see compose.yaml)
 router
+config
 pi
 codex
