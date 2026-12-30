@@ -83,6 +83,10 @@ type SendVoice struct {
 		Enabled bool   `yaml:"enabled"`
 		Base    string `yaml:"base"`
 	} `yaml:"style"`
+	// Hint names a built-in note telling the agent which markup the speech
+	// model understands inside the text; "custom" uses HintText instead.
+	Hint     string `yaml:"hint"`
+	HintText string `yaml:"hint_text"`
 }
 
 // Provider is a typed adapter instance like Frontend: Options holds a pointer

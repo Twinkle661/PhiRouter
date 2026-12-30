@@ -280,9 +280,9 @@ func TestConfigAndAddresses(t *testing.T) {
 	if c.Validate() == nil {
 		t.Fatal("unknown system style accepted")
 	}
-	c.SystemStyle, c.VoiceMaxSeconds = SystemStyleAuto, 61
+	c.SystemStyle, c.VoiceMaxSeconds = SystemStyleAuto, 0
 	if c.Validate() == nil {
-		t.Fatal("voice limit above 60 seconds accepted")
+		t.Fatal("nonpositive voice limit accepted")
 	}
 	for addr, ok := range map[string]bool{"42": true, "-100123": true, "abc": false, "": false} {
 		if (ValidAddress(addr) == nil) != ok {

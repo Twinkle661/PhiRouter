@@ -24,7 +24,7 @@ Backends differ in what they can do: pi steers a running turn and queues follow-
 - **Interrupts and priorities**: user messages steer a busy agent where the backend can, otherwise wait or interrupt by policy; plugin messages queue behind them; `/abort` really stops.
 - **Interactive dialogs**: the backend's select / confirm / input prompts and permission requests become inline buttons and replies.
 - **Proactive messages**: an authenticated HTTP injection API lets external processes (schedulers, reminder bots) start a turn.
-- **Agent → user delivery**: a built-in MCP server gives the agent a `send_file` tool and, optionally, `send_voice` (text-to-speech through any OpenAI-compatible speech endpoint).
+- **Agent → user delivery**: a built-in MCP server gives the agent a `send_file` tool and, optionally, `send_voice` (text-to-speech through ElevenLabs or any OpenAI-compatible speech endpoint).
 - **Hooks**: in-process plugins can transform or drop inbound/outbound messages and observe events.
 - **Webhook ingress**: frontends that receive platform events over HTTP get a dedicated listener that only starts when used.
 - **Recovery**: the backend process is supervised, its session is persisted and restored, and messages received during recovery are replayed.
@@ -71,6 +71,7 @@ adapters/backend/pi/        pi RPC backend
 adapters/backend/acp/       Agent Client Protocol backend
 adapters/frontend/telegram/ Telegram frontend
 adapters/tts/openaispeech/  OpenAI-compatible speech provider
+adapters/tts/elevenlabs/    ElevenLabs speech provider
 plugins/                    optional built-in hooks (prefix, ticker)
 ```
 
@@ -157,7 +158,7 @@ frontends:
       token: "123456:bot-token"
       system_prefix: "𝑴𝒆𝒐𝒘☕︎"
       system_style: auto
-      voice_max_seconds: 60
+      voice_max_seconds: 120
     # ingress:                # webhook-based adapters only
     #   path: /hooks/tg
 
@@ -175,7 +176,7 @@ lifecycle_notify: [tg]        # owners that receive startup/shutdown notices
 | `token` | required | Bot token from BotFather. |
 | `system_prefix` | `𝑴𝒆𝒐𝒘☕︎` | Decoration for system notices; `""` keeps just `System`. |
 | `system_style` | `auto` | `full` (header, divider, details), `compact` (one `prefix · text` line), or `auto` (compact for single-line notices). |
-| `voice_max_seconds` | `60` | Longest audio sent as a voice message (max 60). |
+| `voice_max_seconds` | `120` | Audio of this length or longer is sent as a file instead of a voice message. |
 
 The owner is a numeric Telegram user ID. Only that user's updates, including callback queries, are accepted. They may also talk from group chats if a route allows it; use an explicit `tg:<chat_id>` route to constrain the destination. Agent replies are never decorated; session fields the backend cannot provide are shown as `Unavailable`.
 
@@ -330,7 +331,7 @@ The router serves a stateless Streamable HTTP MCP endpoint at `/mcp` (`initializ
 {"name":"send_file","arguments":{"path":"/data/media/out/report.pdf","caption":"Report"}}
 ```
 
-- Audio in `.ogg`, `.opus`, `.mp3` or `.m4a` is sent as a voice message only when ffprobe confirms audio-only content shorter than the Telegram option `voice_max_seconds` (max 60). Everything else, images included, goes out as a document with original bytes. Captions are limited to 1024 UTF-16 units. Delivery does not wait for generation to finish.
+- Audio in `.ogg`, `.opus`, `.mp3` or `.m4a` is sent as a voice message only when ffprobe confirms audio-only content shorter than the Telegram option `voice_max_seconds` (default 120). Everything else, images included, goes out as a document with original bytes. Captions are limited to 1024 UTF-16 units. Delivery does not wait for generation to finish.
 
 #### `send_voice`
 
@@ -371,7 +372,35 @@ Set the key with `ROUTER_MCP__TOOLS__SEND_VOICE__PROVIDER__OPTIONS__API_KEY`. `o
 | `extra_body` | `{}` | Merged into every request; standard fields win. |
 | `timeout` | `60s` | Whole-request timeout. |
 
-Provider errors (bad key, unknown voice) are returned to the agent as tool errors. Other protocol families (for example ElevenLabs) can be added as new provider types in `cmd/router/tools.go`.
+`hint` tells the agent which markup the speech model understands inside `text`, by extending that argument's description: `none` (default), `elevenlabs` (audio tags such as `[whispers]`, for Eleven v3 and later) or `custom` with your own `hint_text`.
+
+`elevenlabs` calls the native ElevenLabs API. It has no free-text style field, so the router refuses to start with `style.enabled: true`; use the hint instead:
+
+```yaml
+mcp:
+  tools:
+    send_voice:
+      enabled: true
+      style:
+        enabled: false
+      hint: elevenlabs
+      provider:
+        type: elevenlabs
+        options:
+          voice_id: your-voice-id
+          voice_settings: {stability: 0.5}
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `base_url` | `https://api.elevenlabs.io` | API root. |
+| `api_key`, `voice_id` | required | Set the key through the environment variable above. |
+| `model` | `eleven_v4` | ElevenLabs model ID. |
+| `output_format` | `mp3_44100_128` | Any `mp3_*` format. |
+| `voice_settings` | omitted | Passed through unchanged; supported keys vary by model. |
+| `timeout` | `60s` | Whole-request timeout. |
+
+Provider errors (bad key, unknown voice) are returned to the agent as tool errors. Other protocol families can be added as new provider types in `cmd/router/tools.go`.
 
 Inspect the connection inside the container:
 

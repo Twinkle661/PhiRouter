@@ -83,3 +83,25 @@ func TestSendVoice(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestHint(t *testing.T) {
+	describe := func(hint string) string {
+		return Tool{Hint: hint}.InputSchema()["properties"].(map[string]any)["text"].(map[string]string)["description"]
+	}
+	for _, name := range []string{"", "none"} {
+		if h, err := ResolveHint(name, ""); err != nil || describe(h) != "What to say." {
+			t.Fatalf("%q: %q %v", name, describe(h), err)
+		}
+	}
+	if h, err := ResolveHint("elevenlabs", ""); err != nil || !strings.Contains(describe(h), "[whispers]") {
+		t.Fatal(h, err)
+	}
+	if h, err := ResolveHint("custom", " Use <laugh>. "); err != nil || describe(h) != "What to say. Use <laugh>." {
+		t.Fatal(h, err)
+	}
+	for _, bad := range [][2]string{{"elevenlab", ""}, {"custom", " "}, {"elevenlabs", "ignored"}, {"", "ignored"}} {
+		if _, err := ResolveHint(bad[0], bad[1]); err == nil {
+			t.Errorf("accepted %v", bad)
+		}
+	}
+}
