@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -83,6 +84,8 @@ func FromConfig(c *Config, stateDir string, tools core.ToolServer, media core.Me
 }
 
 // RegisterMCP adds the phirouter entry to an mcp.json, keeping other entries.
+// A file that already has the right entry is left untouched, so it may be
+// mounted read-only.
 func RegisterMCP(path, endpoint string) error {
 	config := map[string]any{}
 	raw, err := os.ReadFile(path)
@@ -103,7 +106,12 @@ func RegisterMCP(path, endpoint string) error {
 	if servers == nil {
 		servers = map[string]any{}
 	}
-	servers["phirouter"] = map[string]any{"type": "http", "url": endpoint, "headers": map[string]string{"Authorization": "Bearer ${ROUTER_MCP__TOKEN}", core.RouteHeader: "${PHIROUTER_BACKEND}"}}
+	// Same types as decoded JSON, so it compares with an existing entry.
+	entry := map[string]any{"type": "http", "url": endpoint, "headers": map[string]any{"Authorization": "Bearer ${ROUTER_MCP__TOKEN}", core.RouteHeader: "${PHIROUTER_BACKEND}"}}
+	if reflect.DeepEqual(servers["phirouter"], entry) {
+		return nil
+	}
+	servers["phirouter"] = entry
 	config["mcpServers"] = servers
 	raw, err = json.MarshalIndent(config, "", "  ")
 	if err != nil {
@@ -113,7 +121,11 @@ func RegisterMCP(path, endpoint string) error {
 	if err = os.WriteFile(tmp, append(raw, '\n'), 0600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	if err = os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("update mcp.json (if it is mounted as a single file, add the phirouter entry by hand; see README): %w", err)
+	}
+	return nil
 }
 
 type Options struct {

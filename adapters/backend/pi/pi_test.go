@@ -2,6 +2,7 @@ package pi
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -385,6 +386,34 @@ func TestMCPRegistrationPreservesEntries(t *testing.T) {
 	_ = os.WriteFile(path, []byte(`null`), 0600)
 	if err := RegisterMCP(path, "endpoint"); err == nil {
 		t.Fatal("null config accepted")
+	}
+}
+
+func TestMCPRegistrationLeavesCurrentEntryUntouched(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mcp.json")
+	if err := RegisterMCP(path, "http://127.0.0.1:8081/mcp"); err != nil {
+		t.Fatal(err)
+	}
+	// Reformat by hand: any rewrite would restore the indentation.
+	raw, _ := os.ReadFile(path)
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, compact.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := RegisterMCP(path, "http://127.0.0.1:8081/mcp"); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ = os.ReadFile(path); !bytes.Equal(raw, compact.Bytes()) {
+		t.Fatalf("current entry rewritten: %s", raw)
+	}
+	if err := RegisterMCP(path, "http://127.0.0.1:9000/mcp"); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ = os.ReadFile(path); !strings.Contains(string(raw), "127.0.0.1:9000") {
+		t.Fatalf("stale entry kept: %s", raw)
 	}
 }
 

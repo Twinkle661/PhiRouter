@@ -103,6 +103,11 @@ Deployment notes:
 
 - Router and pi run in **one container** as the non-root `node` user; the router spawns pi as a child process.
 - Two kinds of host directories are bind-mounted. `./router` holds what the router persists: `config.yaml` and `state/<backend name>/` (pi's session pointer, an ACP session ID); `state.dir` is relative to the config file. Each backend's own home is mounted where that agent looks by default, e.g. `./pi` at `~/.pi/agent` for pi's login, sessions, extensions and `mcp.json`. To add Codex, install it in a derived image (`FROM ghcr.io/twinkle661/phirouter:latest`) and uncomment the `./codex` mount; other agents work the same way.
+- **Separating hand-edited files** (optional): `compose.yaml` has commented mounts that keep your own configuration in `./config`, read-only, apart from sessions and credentials.
+  - Create each file before `docker compose up`, or Docker creates a directory in its place. Run `docker compose restart` after editing.
+  - `mcp.json` must already contain the `phirouter` entry. Start once without that mount, then move `pi/mcp.json` to `config/pi/`. If you change `mcp.listen`, update the entry's `url` too; otherwise the router tries to replace the file and fails to start.
+  - With `settings.json` read-only, `pi install` and settings changed in pi's TUI are not saved.
+  - Extensions that write files beside their own code need a writable path.
 - Media files are temporary (`media.ttl`) and stay inside the container.
 - The injection API is reachable by sibling containers at `http://phirouter:3710` but is **not published to the host**. To reach it from the host, add a loopback-only mapping (`127.0.0.1:3710:3710`). Never publish it on a public interface. MCP stays bound to `127.0.0.1:8081` inside the container.
 - To use provider API keys instead of interactive login, add the provider's variable (e.g. `ANTHROPIC_API_KEY`) to `.env`; Compose passes it to pi.
@@ -321,7 +326,7 @@ Requests are capped at 1 MiB. Part types are `text`, `image`, `audio` and `file`
 
 The router serves a stateless Streamable HTTP MCP endpoint at `/mcp` (`initialize`, `ping`, `tools/list`, `tools/call`; protocol versions 2025-03-26, 2025-06-18 and 2025-11-25). `send_file` is always available; `send_voice` is opt-in.
 
-- Each backend adapter registers the endpoint with its agent. pi: on startup the router atomically merges a reserved `phirouter` entry into the agent directory's `mcp.json`, preserving your other servers, with tokens stored as environment references, not plaintext. ACP: the endpoint and its headers are passed in `session/new` / `session/load`.
+- Each backend adapter registers the endpoint with its agent. pi: on startup the router atomically merges a reserved `phirouter` entry into the agent directory's `mcp.json`, preserving your other servers, with tokens stored as environment references, not plaintext. The file is left untouched when the entry is already correct. ACP: the endpoint and its headers are passed in `session/new` / `session/load`.
 - Every request carries the backend instance name in the `X-PhiRouter-Route` header (for pi via `PHIROUTER_BACKEND`), so one endpoint serves many backends and files go back to the right chat.
 - The MCP token is separate from the injection token. Cross-origin requests are rejected. Paths are opened through Go's `os.Root`, so traversal and escaping symlinks are refused.
 
